@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>스마트 굴려굴려홀덤펍계산기</title>
+    <title>스마트 칩 정산 계산기</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Noto Sans KR -->
@@ -68,8 +68,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-base font-bold tracking-tight text-white">굴려굴려홀덤펍 계산기</h1>
-                    <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium">설정화면</p>
+                    <h1 class="text-base font-bold tracking-tight text-white">굴려굴려홀덤펍계산기</h1>
+                    <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium">설정 화면</p>
                 </div>
             </div>
             <button id="btn-reset-top" onclick="confirmResetApp()" class="hidden text-xs font-medium text-slate-400 hover:text-rose-400 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-lg transition active:scale-95">
@@ -168,7 +168,7 @@
                         </div>
                     </div>
                     <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-emerald-500/30 shadow-md">
-                        <span class="text-[11px] font-semibold text-slate-400 block">지금까지 총 누적 금액</span>
+                        <span class="text-[11px] font-semibold text-slate-400 block">총 누적 금액</span>
                         <div class="flex items-baseline gap-1.5 mt-1">
                             <span id="chapter-top-total-money" class="text-lg font-extrabold text-emerald-400">8,000원</span>
                         </div>
@@ -237,7 +237,7 @@
                 <!-- 현재까지 누적 손익 미니 요약 -->
                 <div class="bg-[#1e293b]/80 rounded-2xl p-4 border border-slate-800 space-y-3">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">이전 챕터까지 누적 현황</h3>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">누적 현황</h3>
                         <span id="completed-chapters-count" class="text-xs text-slate-400 font-medium">완료된 챕터: 0판</span>
                     </div>
                     <div id="mini-cumulative-list" class="grid grid-cols-2 gap-2">
@@ -337,7 +337,7 @@
             <!-- 1. 설정 화면 하단 버튼 -->
             <div id="footer-setup">
                 <button onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/25 transition active:scale-[0.98]">
-                    게임 시작 (Chapter 1)
+                    게임 시작
                 </button>
             </div>
 
@@ -345,7 +345,7 @@
             <div id="footer-chapter" class="hidden grid grid-cols-2 gap-3">
                 <button onclick="handleNextChapter()" class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition active:scale-[0.98] flex items-center justify-center gap-1.5">
                     <span>다음 챕터로</span>
-                    <span class="text-xs text-emerald-400 font-semibold">(누적)</span>
+                    <span class="text-xs text-emerald-400 font-semibold"></span>
                 </button>
                 <button onclick="handleFinalSettlement()" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 text-white font-extrabold text-sm shadow-lg shadow-blue-500/25 transition active:scale-[0.98]">
                     최종 정산하기
