@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>스마트 칩 정산 계산기</title>
+    <title>스마트 굴려굴려홀덤펍계산기</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Noto Sans KR -->
@@ -68,8 +68,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-base font-bold tracking-tight text-white">칩 정산 계산기</h1>
-                    <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium">초기 게임 규칙 설정</p>
+                    <h1 class="text-base font-bold tracking-tight text-white">굴려굴려홀덤펍 계산기</h1>
+                    <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium">설정화면</p>
                 </div>
             </div>
             <button id="btn-reset-top" onclick="confirmResetApp()" class="hidden text-xs font-medium text-slate-400 hover:text-rose-400 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-lg transition active:scale-95">
@@ -242,17 +242,6 @@
                     </div>
                     <div id="mini-cumulative-list" class="grid grid-cols-2 gap-2">
                         <!-- JS로 누적 현황 생성 -->
-                    </div>
-                </div>
-
-                <!-- 완료된 챕터 관리 (수정/삭제) -->
-                <div id="chapter-history-manager" class="hidden bg-[#1e293b]/80 rounded-2xl p-4 border border-slate-800 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold text-slate-300">기록된 챕터 관리</h3>
-                        <span class="text-[11px] text-slate-500">수정 또는 삭제 가능</span>
-                    </div>
-                    <div id="chapter-manage-list" class="space-y-2">
-                        <!-- JS로 이전 챕터 목록 생성 -->
                     </div>
                 </div>
             </section>
@@ -690,7 +679,6 @@
 
             updateChapterValidationUI();
             renderMiniCumulativeSummary();
-            renderChapterHistoryManager();
         }
 
         /**
@@ -867,76 +855,6 @@
             }
 
             return diff;
-        }
-
-        /**
-         * 기록된 이전 챕터 수정/삭제 관리 목록 렌더링
-         */
-        function renderChapterHistoryManager() {
-            const wrapper = document.getElementById('chapter-history-manager');
-            const listEl = document.getElementById('chapter-manage-list');
-
-            if (state.chapters.length === 0) {
-                wrapper.classList.add('hidden');
-                return;
-            }
-
-            wrapper.classList.remove('hidden');
-            listEl.innerHTML = '';
-
-            state.chapters.forEach((roundChips, cIdx) => {
-                const summaryText = state.players
-                    .map((p, pIdx) => `${p.name}:${roundChips[pIdx]}칩`)
-                    .join(' · ');
-
-                const item = document.createElement('div');
-                item.className = 'bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2';
-                item.innerHTML = `
-                    <div class="min-w-0 flex-1">
-                        <span class="text-xs font-bold text-blue-400">Chapter ${cIdx + 1}</span>
-                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(summaryText)}</p>
-                    </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="editPastChapter(${cIdx})"
-                            class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold transition">
-                            수정
-                        </button>
-                        <button type="button" onclick="deletePastChapter(${cIdx})"
-                            class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 text-[11px] font-bold transition">
-                            삭제
-                        </button>
-                    </div>
-                `;
-                listEl.appendChild(item);
-            });
-        }
-
-        function editPastChapter(chapterIdx) {
-            openModal(
-                `Chapter ${chapterIdx + 1} 수정`,
-                `해당 챕터의 칩 기록을 불러와 다시 수정하시겠습니까? (현재 입력 중인 값은 대체됩니다)`,
-                '불러오기',
-                () => {
-                    const targetChips = state.chapters[chapterIdx];
-                    state.chapters.splice(chapterIdx, 1);
-                    state.currentInputs = [...targetChips];
-                    renderChapterView();
-                    showToast(`Chapter ${chapterIdx + 1} 데이터를 불러왔습니다.`);
-                }
-            );
-        }
-
-        function deletePastChapter(chapterIdx) {
-            openModal(
-                `Chapter ${chapterIdx + 1} 삭제`,
-                `Chapter ${chapterIdx + 1}의 누적 기록을 삭제할까요?`,
-                '삭제',
-                () => {
-                    state.chapters.splice(chapterIdx, 1);
-                    renderChapterView();
-                    showToast(`Chapter ${chapterIdx + 1} 기록이 삭제되었습니다.`);
-                }
-            );
         }
 
         /**
