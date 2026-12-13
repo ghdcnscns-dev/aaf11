@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>스마트 칩 정산 계산기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc; /* Slate 50 */
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* 숫자 input 기본 화살표 제거 */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* 부드러운 전환 애니메이션 */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-950 select-none">
+
+    <!-- 모바일 컨테이너 (최대 너비 480px) -->
+    <div id="app" class="w-full max-w-[480px] min-h-screen bg-[#0f172a] flex flex-col shadow-2xl border-x border-slate-800/60 relative">
+        
+        <!-- 상단 헤더 -->
+        <header class="sticky top-0 z-30 bg-[#0f172a]/90 backdrop-blur-md border-b border-slate-800 px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <!-- 칩 아이콘 SVG -->
+                    <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="5" />
+                        <line x1="12" y1="3" x2="12" y2="7" />
+                        <line x1="12" y1="17" x2="12" y2="21" />
+                        <line x1="3" y1="12" x2="7" y2="12" />
+                        <line x1="17" y1="12" x2="21" y2="12" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold tracking-tight text-white">칩 정산 계산기</h1>
+                    <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium">초기 게임 규칙 설정</p>
+                </div>
+            </div>
+            <button id="btn-reset-top" onclick="confirmResetApp()" class="hidden text-xs font-medium text-slate-400 hover:text-rose-400 bg-slate-800/80 hover:bg-slate-800 px-3 py-1.5 rounded-lg transition active:scale-95">
+                초기화
+            </button>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="flex-1 p-5 pb-28 overflow-y-auto">
+
+            <!-- ========================================== -->
+            <!-- 1. 초기 설정 화면 (SETUP VIEW)             -->
+            <!-- ========================================== -->
+            <section id="view-setup" class="fade-in space-y-5">
+                <!-- 자금 및 칩 가치 설정 카드 -->
+                <div class="bg-[#1e293b] rounded-2xl p-5 border border-slate-700/60 shadow-lg space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <span class="w-1.5 h-4 bg-emerald-500 rounded-full"></span>
+                            기본 자금 및 칩 단위
+                        </h2>
+                        <span id="setup-start-chips-badge" class="text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-lg">
+                            시작 20칩 / 인
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- 1칩당 금액 -->
+                        <div class="bg-slate-900/70 p-3.5 rounded-xl border border-slate-700/50 focus-within:border-emerald-500 transition">
+                            <label class="block text-[11px] font-medium text-slate-400 mb-1">1칩당 금액 (원)</label>
+                            <div class="flex items-center">
+                                <input type="number" id="input-chip-value" value="100" min="10" step="10"
+                                    onfocus="handleNumberFocus(this)" oninput="updateSetupCalculations()"
+                                    class="w-full bg-transparent text-lg font-bold text-white focus:outline-none">
+                                <span class="text-xs font-semibold text-slate-500 ml-1">원</span>
+                            </div>
+                        </div>
+
+                        <!-- 1인당 첫 시작 자금 -->
+                        <div class="bg-slate-900/70 p-3.5 rounded-xl border border-slate-700/50 focus-within:border-emerald-500 transition">
+                            <label class="block text-[11px] font-medium text-slate-400 mb-1">1인 시작 자금 (원)</label>
+                            <div class="flex items-center">
+                                <input type="number" id="input-start-money" value="2000" min="100" step="100"
+                                    onfocus="handleNumberFocus(this)" oninput="updateSetupCalculations()"
+                                    class="w-full bg-transparent text-lg font-bold text-white focus:outline-none">
+                                <span class="text-xs font-semibold text-slate-500 ml-1">원</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 검증 경고 메시지 (나누어 떨어지지 않을 때) -->
+                    <p id="setup-money-warning" class="hidden text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                        시작 자금이 1칩당 금액으로 정확히 나누어떨어져야 합니다.
+                    </p>
+                </div>
+
+                <!-- 플레이어 인원수 및 이름 설정 카드 -->
+                <div class="bg-[#1e293b] rounded-2xl p-5 border border-slate-700/60 shadow-lg space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                            <span class="w-1.5 h-4 bg-blue-500 rounded-full"></span>
+                            참여 인원 및 이름
+                        </h2>
+                        <span id="setup-total-chips-info" class="text-xs font-medium text-slate-400">
+                            총 80칩 (8,000원)
+                        </span>
+                    </div>
+
+                    <!-- 인원수 선택 버튼 (2~8명) -->
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-2">인원수 선택</label>
+                        <div id="player-count-selector" class="grid grid-cols-7 gap-1.5">
+                            <!-- JS로 2~8 버튼 생성 -->
+                        </div>
+                    </div>
+
+                    <!-- 플레이어 이름 입력 목록 -->
+                    <div class="space-y-2.5 pt-1" id="player-names-container">
+                        <!-- JS로 플레이어 입력칸 생성 -->
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 2. 게임 진행 화면 (CHAPTER VIEW)           -->
+            <!-- ========================================== -->
+            <section id="view-chapter" class="hidden fade-in space-y-5">
+                
+                <!-- 상단 라운드 및 총 누적 금액 실시간 현황 배너 -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-blue-500/30 shadow-md">
+                        <span class="text-[11px] font-semibold text-slate-400 block">현재 진행 라운드</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="chapter-top-round-text" class="text-lg font-extrabold text-blue-400">1라운드 진행 중</span>
+                        </div>
+                    </div>
+                    <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-emerald-500/30 shadow-md">
+                        <span class="text-[11px] font-semibold text-slate-400 block">지금까지 총 누적 금액</span>
+                        <div class="flex items-baseline gap-1.5 mt-1">
+                            <span id="chapter-top-total-money" class="text-lg font-extrabold text-emerald-400">8,000원</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 챕터 요약 배너 -->
+                <div class="bg-gradient-to-r from-slate-800 to-slate-800/80 rounded-2xl p-4 border border-slate-700/70 flex items-center justify-between shadow-md">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="chapter-badge" class="bg-blue-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-md tracking-wide">
+                                CHAPTER 1
+                            </span>
+                            <span id="chapter-chip-rule" class="text-xs text-slate-400 font-medium">
+                                1칩 = 100원 · 시작 20칩
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-1.5">이번 챕터 종료 후 보유 칩 개수를 입력하세요.</p>
+                    </div>
+                    <button onclick="resetCurrentChapterInputs()" class="text-xs bg-slate-700/80 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl font-medium transition active:scale-95">
+                        기본값 복원
+                    </button>
+                </div>
+
+                <!-- 남은 칩 자동 분배 옵션 토글 바 -->
+                <div class="bg-[#1e293b] rounded-2xl p-3.5 border border-slate-700/70 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-white">남은 칩 자동 배분</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">AUTO</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+                            칩 입력 및 파산 시 비파산 인원에게 잔여 칩 자동 반영
+                        </p>
+                    </div>
+                    <button type="button" id="btn-toggle-auto-dist" onclick="toggleAutoDistribute()"
+                        class="w-12 h-7 rounded-full bg-emerald-500 p-1 transition-colors duration-200 flex items-center shrink-0">
+                        <span id="auto-dist-knob" class="w-5 h-5 rounded-full bg-white shadow-md transform translate-x-5 transition-transform duration-200"></span>
+                    </button>
+                </div>
+
+                <!-- 실시간 칩 합계 검증 바 -->
+                <div id="chip-validation-box" class="rounded-2xl p-4 border transition-colors duration-200 bg-emerald-500/10 border-emerald-500/40">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-300">현재 입력된 총 칩 합계</span>
+                        <span id="validation-status-badge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400">
+                            일치 (정상)
+                        </span>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <div class="text-2xl font-extrabold tracking-tight text-white">
+                            <span id="current-chips-sum">80</span>
+                            <span class="text-sm font-medium text-slate-400"> / <span id="target-chips-sum">80</span> 칩</span>
+                        </div>
+                        <div id="validation-diff-text" class="text-xs font-semibold text-emerald-400">
+                            오차 0칩
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 플레이어별 칩 입력 카드 리스트 -->
+                <div id="chapter-players-list" class="space-y-3">
+                    <!-- JS로 동적 생성 -->
+                </div>
+
+                <!-- 현재까지 누적 손익 미니 요약 -->
+                <div class="bg-[#1e293b]/80 rounded-2xl p-4 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">이전 챕터까지 누적 현황</h3>
+                        <span id="completed-chapters-count" class="text-xs text-slate-400 font-medium">완료된 챕터: 0판</span>
+                    </div>
+                    <div id="mini-cumulative-list" class="grid grid-cols-2 gap-2">
+                        <!-- JS로 누적 현황 생성 -->
+                    </div>
+                </div>
+
+                <!-- 완료된 챕터 관리 (수정/삭제) -->
+                <div id="chapter-history-manager" class="hidden bg-[#1e293b]/80 rounded-2xl p-4 border border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold text-slate-300">기록된 챕터 관리</h3>
+                        <span class="text-[11px] text-slate-500">수정 또는 삭제 가능</span>
+                    </div>
+                    <div id="chapter-manage-list" class="space-y-2">
+                        <!-- JS로 이전 챕터 목록 생성 -->
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- 3. 최종 정산 화면 (SETTLEMENT VIEW)        -->
+            <!-- ========================================== -->
+            <section id="view-settlement" class="hidden fade-in space-y-5">
+                
+                <!-- 상단 총 요약 카드 -->
+                <div class="bg-gradient-to-br from-slate-800 via-slate-800 to-slate-900 rounded-2xl p-5 border border-slate-700 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+                            최종 정산 리포트
+                        </span>
+                        <span id="settle-summary-meta" class="text-xs text-slate-400 font-medium">
+                            총 1챕터 · 1칩 100원
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/40">
+                            <p class="text-[11px] text-slate-400">총 진행 라운드</p>
+                            <p id="settle-total-chapters" class="text-lg font-extrabold text-white mt-0.5">1 챕터</p>
+                        </div>
+                        <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700/40">
+                            <p class="text-[11px] text-slate-400">총 누적 판돈 규모</p>
+                            <p id="settle-total-volume" class="text-lg font-extrabold text-emerald-400 mt-0.5">8,000원</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 자동 송금 매칭 결과 (핵심 섹션) -->
+                <div class="bg-[#1e293b] rounded-2xl p-5 border border-blue-500/30 shadow-lg space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                            최소 이체 송금 안내
+                        </h2>
+                        <span id="transfer-count-badge" class="text-xs font-semibold text-blue-400 bg-blue-500/15 px-2.5 py-0.5 rounded-full">
+                            총 0건
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        가장 적은 송금 횟수로 정산이 완료되도록 자동 계산된 결과입니다.
+                    </p>
+                    <div id="settlement-transfers-list" class="space-y-2.5 pt-1">
+                        <!-- JS로 송금 카드 생성 -->
+                    </div>
+                </div>
+
+                <!-- 플레이어별 최종 성적표 -->
+                <div class="bg-[#1e293b] rounded-2xl p-5 border border-slate-700/60 shadow-lg space-y-3">
+                    <h2 class="text-sm font-bold text-slate-200">플레이어별 최종 누적 손익</h2>
+                    <div id="settlement-ranking-list" class="space-y-2.5">
+                        <!-- JS로 순위별 손익 리스트 생성 -->
+                    </div>
+                </div>
+
+                <!-- 챕터별 상세 히스토리 (접기/펼치기 가능) -->
+                <div class="bg-[#1e293b] rounded-2xl p-4 border border-slate-700/60">
+                    <button onclick="toggleHistoryAccordion()" class="w-full flex items-center justify-between text-left">
+                        <span class="text-xs font-bold text-slate-300">챕터별 상세 기록 보기</span>
+                        <svg id="history-chevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                    <div id="settlement-history-container" class="hidden mt-3 pt-3 border-t border-slate-700/60 space-y-2 text-xs">
+                        <!-- JS로 히스토리 테이블 생성 -->
+                    </div>
+                </div>
+
+                <!-- 제작자 크레딧 -->
+                <p class="text-center text-[11px] text-slate-500 font-medium pt-1 pb-2">
+                    제작자 천상민
+                </p>
+
+            </section>
+
+            <!-- 전체 화면 공통 하단 제작자 크레딧 -->
+            <footer class="pt-6 pb-2 text-center">
+                <p class="text-[11px] text-slate-500 font-medium tracking-wide">
+                    제작자 천상민
+                </p>
+            </footer>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- 하단 고정 액션 버튼 바 (FOOTER CONTROLS)   -->
+        <!-- ========================================== -->
+        <footer class="fixed bottom-0 w-full max-w-[480px] bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-800 p-4 z-30">
+            
+            <!-- 1. 설정 화면 하단 버튼 -->
+            <div id="footer-setup">
+                <button onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-lg shadow-emerald-500/25 transition active:scale-[0.98]">
+                    게임 시작 (Chapter 1)
+                </button>
+            </div>
+
+            <!-- 2. 챕터 진행 화면 하단 버튼 -->
+            <div id="footer-chapter" class="hidden grid grid-cols-2 gap-3">
+                <button onclick="handleNextChapter()" class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition active:scale-[0.98] flex items-center justify-center gap-1.5">
+                    <span>다음 챕터로</span>
+                    <span class="text-xs text-emerald-400 font-semibold">(누적)</span>
+                </button>
+                <button onclick="handleFinalSettlement()" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 text-white font-extrabold text-sm shadow-lg shadow-blue-500/25 transition active:scale-[0.98]">
+                    최종 정산하기
+                </button>
+            </div>
+
+            <!-- 3. 최종 정산 화면 하단 버튼 -->
+            <div id="footer-settlement" class="hidden space-y-2.5">
+                <button onclick="copySettlementToClipboard()" class="w-full py-3.5 rounded-2xl bg-[#FEE500] hover:bg-[#FDD835] text-[#191919] font-extrabold text-sm shadow-lg transition active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 3C6.477 3 2 6.463 2 10.736c0 2.756 1.854 5.174 4.654 6.544-.175.647-.635 2.345-.727 2.707-.114.448.164.442.346.321.143-.095 2.275-1.545 3.195-2.17.813.118 1.66.18 2.532.18 5.523 0 10-3.463 10-7.736S17.523 3 12 3z"/>
+                    </svg>
+                    <span>카카오톡 정산 내역 복사</span>
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="continueNextChapterFromSettlement()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs transition active:scale-[0.98]">
+                        + 이어서 챕터 추가
+                    </button>
+                    <button onclick="confirmResetApp()" class="py-3 rounded-xl bg-slate-800/60 hover:bg-rose-950/50 border border-slate-700/60 hover:border-rose-800 text-slate-400 hover:text-rose-400 font-bold text-xs transition active:scale-[0.98]">
+                        처음부터 다시하기
+                    </button>
+                </div>
+            </div>
+        </footer>
+
+        <!-- ========================================== -->
+        <!-- 커스텀 모달 & 토스트 메시지 (alert 대체)    -->
+        <!-- ========================================== -->
+        <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-5">
+            <div class="bg-[#1e293b] border border-slate-700 rounded-2xl max-w-[360px] w-full p-5 shadow-2xl space-y-4 fade-in">
+                <div class="flex items-start gap-3">
+                    <div id="modal-icon" class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="modal-title" class="text-base font-bold text-white">안내</h3>
+                        <p id="modal-desc" class="text-xs text-slate-300 mt-1 leading-relaxed"></p>
+                    </div>
+                </div>
+                <div id="modal-buttons" class="flex gap-2.5 pt-2">
+                    <button id="modal-btn-cancel" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                        취소
+                    </button>
+                    <button id="modal-btn-confirm" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">
+                        확인
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 토스트 알림 -->
+        <div id="toast-message" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+            <div class="bg-slate-800/95 border border-emerald-500/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 whitespace-nowrap">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="toast-text">복사되었습니다!</span>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * 애플리케이션 전역 상태 관리 객체
+         */
+        const state = {
+            chipValue: 100,         // 1칩당 금액 (원)
+            startMoney: 2000,       // 1인당 시작 자금 (원)
+            startChips: 20,         // 1인당 시작 칩 개수
+            playerCount: 4,         // 참여 인원수 (2~8명)
+            players: [              // 플레이어 목록
+                { id: 0, name: '플레이어 1' },
+                { id: 1, name: '플레이어 2' },
+                { id: 2, name: '플레이어 3' },
+                { id: 3, name: '플레이어 4' }
+            ],
+            autoDistribute: true,   // 남은 칩 자동 배분 옵션 활성화 여부
+            chapters: [],           // 완료된 챕터 기록 배열: [ [60, 20, 0, 0], ... ]
+            currentInputs: []       // 현재 진행 중인 챕터의 칩 입력값 배열
+        };
+
+        // 초기화 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            renderPlayerCountButtons();
+            renderPlayerNameInputs();
+            updateSetupCalculations();
+            updateAutoDistributeToggleUI();
+        });
+
+        /**
+         * 남은 칩 자동 배분 옵션 토글 및 UI 갱신
+         */
+        function toggleAutoDistribute() {
+            state.autoDistribute = !state.autoDistribute;
+            updateAutoDistributeToggleUI();
+            showToast(
+                state.autoDistribute
+                    ? '남은 칩 자동 배분이 켜졌습니다.'
+                    : '남은 칩 자동 배분이 꺼졌습니다.'
+            );
+        }
+
+        function updateAutoDistributeToggleUI() {
+            const btn = document.getElementById('btn-toggle-auto-dist');
+            const knob = document.getElementById('auto-dist-knob');
+            if (!btn || !knob) return;
+
+            if (state.autoDistribute) {
+                btn.className = 'w-12 h-7 rounded-full bg-emerald-500 p-1 transition-colors duration-200 flex items-center shrink-0';
+                knob.className = 'w-5 h-5 rounded-full bg-white shadow-md transform translate-x-5 transition-transform duration-200';
+            } else {
+                btn.className = 'w-12 h-7 rounded-full bg-slate-700 p-1 transition-colors duration-200 flex items-center shrink-0';
+                knob.className = 'w-5 h-5 rounded-full bg-slate-300 shadow-md transform translate-x-0 transition-transform duration-200';
+            }
+        }
+
+        /**
+         * 숫자 input 포커스 시 전체 선택
+         */
+        function handleNumberFocus(inputEl) {
+            setTimeout(() => {
+                if (inputEl && typeof inputEl.select === 'function') {
+                    inputEl.select();
+                }
+            }, 0);
+        }
+
+        /**
+         * 인원수 선택 버튼(2~8명) 렌더링
+         */
+        function renderPlayerCountButtons() {
+            const container = document.getElementById('player-count-selector');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let count = 2; count <= 8; count++) {
+                const isSelected = state.playerCount === count;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = `${count}명`;
+                btn.onclick = () => changePlayerCount(count);
+                btn.className = isSelected
+                    ? 'py-2.5 rounded-xl bg-blue-500 text-white font-extrabold text-xs shadow-md shadow-blue-500/25 transition active:scale-95'
+                    : 'py-2.5 rounded-xl bg-slate-900/70 hover:bg-slate-800 text-slate-400 font-bold text-xs border border-slate-700/60 transition active:scale-95';
+                container.appendChild(btn);
+            }
+        }
+
+        function changePlayerCount(newCount) {
+            state.playerCount = newCount;
+            // 기존 입력된 이름 유지하면서 인원수 조정
+            const updatedPlayers = [];
+            for (let i = 0; i < newCount; i++) {
+                if (state.players[i]) {
+                    updatedPlayers.push(state.players[i]);
+                } else {
+                    updatedPlayers.push({ id: i, name: `플레이어 ${i + 1}` });
+                }
+            }
+            state.players = updatedPlayers;
+            renderPlayerCountButtons();
+            renderPlayerNameInputs();
+            updateSetupCalculations();
+        }
+
+        function renderPlayerNameInputs() {
+            const container = document.getElementById('player-names-container');
+            container.innerHTML = '';
+            state.players.forEach((player, idx) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2.5 bg-slate-900/60 px-3.5 py-2.5 rounded-xl border border-slate-700/50 focus-within:border-blue-500 transition';
+                row.innerHTML = `
+                    <span class="w-6 h-6 rounded-lg bg-slate-800 text-slate-400 text-xs font-bold flex items-center justify-center shrink-0">
+                        ${idx + 1}
+                    </span>
+                    <input type="text" value="${escapeHtml(player.name)}" placeholder="플레이어 ${idx + 1}"
+                        onfocus="this.select()"
+                        oninput="updatePlayerName(${idx}, this.value)"
+                        class="w-full bg-transparent text-sm font-semibold text-white placeholder-slate-600 focus:outline-none">
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function updatePlayerName(index, value) {
+            state.players[index].name = value.trim() || `플레이어 ${index + 1}`;
+        }
+
+        function updateSetupCalculations() {
+            const chipValInput = parseInt(document.getElementById('input-chip-value').value, 10) || 0;
+            const startMoneyInput = parseInt(document.getElementById('input-start-money').value, 10) || 0;
+
+            state.chipValue = chipValInput;
+            state.startMoney = startMoneyInput;
+
+            const warningEl = document.getElementById('setup-money-warning');
+            const badgeEl = document.getElementById('setup-start-chips-badge');
+            const totalInfoEl = document.getElementById('setup-total-chips-info');
+
+            if (chipValInput > 0 && startMoneyInput >= chipValInput && startMoneyInput % chipValInput === 0) {
+                state.startChips = startMoneyInput / chipValInput;
+                warningEl.classList.add('hidden');
+                badgeEl.textContent = `시작 ${state.startChips}칩 / 인`;
+                badgeEl.className = 'text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-1 rounded-lg';
+                
+                const totalChips = state.startChips * state.playerCount;
+                const totalMoney = startMoneyInput * state.playerCount;
+                totalInfoEl.textContent = `총 ${totalChips.toLocaleString()}칩 (${totalMoney.toLocaleString()}원)`;
+            } else {
+                state.startChips = 0;
+                warningEl.classList.remove('hidden');
+                badgeEl.textContent = '계산 불가';
+                badgeEl.className = 'text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 px-2.5 py-1 rounded-lg';
+                totalInfoEl.textContent = '-';
+            }
+        }
+
+        /**
+         * 게임 시작 -> 챕터 1 진입
+         */
+        function startGame() {
+            updateSetupCalculations();
+            if (state.chipValue <= 0 || state.startMoney <= 0 || state.startChips <= 0) {
+                showToast('1칩당 금액과 시작 자금을 올바르게 입력해주세요.');
+                return;
+            }
+
+            // 이름 공백 정리
+            state.players.forEach((p, idx) => {
+                if (!p.name || p.name.trim() === '') {
+                    p.name = `플레이어 ${idx + 1}`;
+                }
+            });
+
+            state.chapters = [];
+            initCurrentChapterInputs();
+            switchView('chapter');
+        }
+
+        /**
+         * 2. 게임 진행 화면 (Chapter) 관련 함수들
+         */
+        function initCurrentChapterInputs() {
+            // 기본적으로 각자 시작 칩 개수로 세팅
+            state.currentInputs = Array(state.playerCount).fill(state.startChips);
+            renderChapterView();
+        }
+
+        function resetCurrentChapterInputs() {
+            state.currentInputs = Array(state.playerCount).fill(state.startChips);
+            renderChapterView();
+            showToast('기본 시작 칩으로 초기화되었습니다.');
+        }
+
+        function renderChapterView() {
+            const currentChapterNum = state.chapters.length + 1;
+            const targetTotalChips = state.startChips * state.playerCount;
+            const roundMoney = state.startMoney * state.playerCount;
+            const cumulativeTotalMoney = roundMoney * currentChapterNum;
+
+            document.getElementById('header-subtitle').textContent = `진행 중 · 총 ${state.playerCount}명 참여`;
+            document.getElementById('btn-reset-top').classList.remove('hidden');
+            document.getElementById('chapter-top-round-text').textContent = `${currentChapterNum}라운드 진행 중`;
+            document.getElementById('chapter-top-total-money').textContent = `${cumulativeTotalMoney.toLocaleString()}원`;
+            document.getElementById('chapter-badge').textContent = `CHAPTER ${currentChapterNum}`;
+            document.getElementById('chapter-chip-rule').textContent = `1칩 = ${state.chipValue.toLocaleString()}원 · 시작 ${state.startChips}칩`;
+            document.getElementById('target-chips-sum').textContent = targetTotalChips.toLocaleString();
+
+            // 플레이어별 칩 입력 리스트 렌더링
+            const listContainer = document.getElementById('chapter-players-list');
+            listContainer.innerHTML = '';
+
+            state.players.forEach((player, idx) => {
+                const chips = state.currentInputs[idx];
+                const isBankrupt = chips === 0;
+                const diffChips = chips - state.startChips;
+                const diffMoney = diffChips * state.chipValue;
+                const moneySign = diffMoney > 0 ? '+' : '';
+                const moneyColor = diffMoney > 0 ? 'text-emerald-400' : (diffMoney < 0 ? 'text-rose-400' : 'text-slate-400');
+
+                const card = document.createElement('div');
+                card.id = `player-card-${idx}`;
+                card.className = `rounded-2xl p-4 border transition-all duration-200 flex items-center justify-between gap-2.5 shadow-sm ${
+                    isBankrupt
+                        ? 'bg-rose-950/25 border-rose-500/40'
+                        : 'bg-[#1e293b] border-slate-700/70'
+                }`;
+                card.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-slate-500">#${idx + 1}</span>
+                            <h3 class="text-sm font-bold text-white truncate">${escapeHtml(player.name)}</h3>
+                            <span id="bankrupt-badge-${idx}" class="${isBankrupt ? '' : 'hidden'} text-[10px] font-extrabold bg-rose-500/20 text-rose-400 border border-rose-500/30 px-1.5 py-0.5 rounded shrink-0">
+                                파산
+                            </span>
+                        </div>
+                        <p id="player-round-profit-${idx}" class="text-xs font-bold mt-1 ${moneyColor}">
+                            이번 판: ${moneySign}${diffMoney.toLocaleString()}원 (${diffChips >= 0 ? '+' : ''}${diffChips}칩)
+                        </p>
+                    </div>
+
+                    <!-- 파산 버튼 및 칩 개수 조절 컨트롤 -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="btn-bankrupt-${idx}" onclick="toggleBankrupt(${idx})"
+                            class="h-11 px-2.5 rounded-xl text-xs font-extrabold border transition active:scale-95 ${
+                                isBankrupt
+                                    ? 'bg-rose-500 text-white border-rose-400 shadow-md shadow-rose-500/25'
+                                    : 'bg-slate-800/90 hover:bg-rose-950/60 text-rose-400 border-slate-700 hover:border-rose-500/40'
+                            }">
+                            ${isBankrupt ? '복구' : '파산'}
+                        </button>
+                        <button type="button" onclick="adjustPlayerChip(${idx}, -1)" 
+                            class="w-9 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-bold text-lg flex items-center justify-center border border-slate-700 transition active:scale-95">
+                            -
+                        </button>
+                        <div class="w-16 h-11 bg-slate-900 rounded-xl border border-slate-600 focus-within:border-blue-400 flex items-center justify-center px-1">
+                            <input type="number" id="chip-input-${idx}" value="${chips}" min="0" inputmode="numeric"
+                                onfocus="handleNumberFocus(this)"
+                                oninput="onPlayerChipInput(${idx}, this.value)"
+                                class="w-full bg-transparent text-center text-base font-extrabold text-white focus:outline-none">
+                        </div>
+                        <button type="button" onclick="adjustPlayerChip(${idx}, 1)" 
+                            class="w-9 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-200 font-bold text-lg flex items-center justify-center border border-slate-700 transition active:scale-95">
+                            +
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+
+            updateChapterValidationUI();
+            renderMiniCumulativeSummary();
+            renderChapterHistoryManager();
+        }
+
+        /**
+         * 플레이어 파산(0칩) 토글 핸들러 (파산 클릭 시 0칩, 복구 클릭 시 기본 시작 칩 복원)
+         */
+        function toggleBankrupt(idx) {
+            const current = state.currentInputs[idx];
+            const nextVal = current === 0 ? state.startChips : 0;
+            state.currentInputs[idx] = nextVal;
+
+            if (state.autoDistribute) {
+                autoDistributeRemainingChips(idx);
+            } else {
+                const inputEl = document.getElementById(`chip-input-${idx}`);
+                if (inputEl) inputEl.value = nextVal;
+                updateSinglePlayerCardUI(idx);
+            }
+
+            updateChapterValidationUI();
+        }
+
+        function adjustPlayerChip(idx, delta) {
+            const current = parseInt(state.currentInputs[idx], 10) || 0;
+            const targetTotal = state.startChips * state.playerCount;
+            const nextVal = state.autoDistribute
+                ? Math.min(targetTotal, Math.max(0, current + delta))
+                : Math.max(0, current + delta);
+            state.currentInputs[idx] = nextVal;
+
+            if (state.autoDistribute) {
+                autoDistributeRemainingChips(idx);
+            } else {
+                const inputEl = document.getElementById(`chip-input-${idx}`);
+                if (inputEl) inputEl.value = nextVal;
+                updateSinglePlayerCardUI(idx);
+            }
+
+            updateChapterValidationUI();
+        }
+
+        function onPlayerChipInput(idx, rawValue) {
+            // 빈 문자열이면 0으로 내부 계산하되 입력창 UX 유지
+            const targetTotal = state.startChips * state.playerCount;
+            let parsed = rawValue === '' ? 0 : Math.max(0, parseInt(rawValue, 10) || 0);
+
+            if (state.autoDistribute && parsed > targetTotal) {
+                parsed = targetTotal;
+                const inputEl = document.getElementById(`chip-input-${idx}`);
+                if (inputEl) inputEl.value = parsed;
+            }
+
+            state.currentInputs[idx] = parsed;
+
+            if (state.autoDistribute) {
+                autoDistributeRemainingChips(idx, true);
+            } else {
+                updateSinglePlayerCardUI(idx);
+            }
+
+            updateChapterValidationUI();
+        }
+
+        /**
+         * 방금 변경한 플레이어(changedIdx)를 기준으로,
+         * 파산(0칩)되지 않은 나머지 플레이어들에게 남은 칩을 자동 분배
+         */
+        function autoDistributeRemainingChips(changedIdx, skipChangedInputSync = false) {
+            const targetTotal = state.startChips * state.playerCount;
+            const changedVal = Math.min(targetTotal, Math.max(0, parseInt(state.currentInputs[changedIdx], 10) || 0));
+            state.currentInputs[changedIdx] = changedVal;
+
+            // 파산(0칩)하지 않은 나머지 플레이어 인덱스 추출
+            const activeOtherIndices = [];
+            for (let i = 0; i < state.playerCount; i++) {
+                if (i !== changedIdx && state.currentInputs[i] > 0) {
+                    activeOtherIndices.push(i);
+                }
+            }
+
+            const remaining = Math.max(0, targetTotal - changedVal);
+
+            // 비파산 나머지 인원이 1명 이상이면 남은 칩을 균등 분배 (나머지는 앞순서부터 1칩씩 배분)
+            if (activeOtherIndices.length > 0) {
+                const baseShare = Math.floor(remaining / activeOtherIndices.length);
+                const extraChips = remaining % activeOtherIndices.length;
+
+                activeOtherIndices.forEach((pIdx, order) => {
+                    state.currentInputs[pIdx] = baseShare + (order < extraChips ? 1 : 0);
+                });
+            }
+
+            // 전체 플레이어 입력창 및 카드 UI 동기화
+            for (let i = 0; i < state.playerCount; i++) {
+                if (!(skipChangedInputSync && i === changedIdx)) {
+                    const inputEl = document.getElementById(`chip-input-${i}`);
+                    if (inputEl) inputEl.value = state.currentInputs[i];
+                }
+                updateSinglePlayerCardUI(i);
+            }
+        }
+
+        /**
+         * 개별 플레이어 카드의 손익/파산 UI 즉시 업데이트
+         */
+        function updateSinglePlayerCardUI(idx) {
+            const chips = parseInt(state.currentInputs[idx], 10) || 0;
+            const isBankrupt = chips === 0;
+            const diffChips = chips - state.startChips;
+            const diffMoney = diffChips * state.chipValue;
+            const moneySign = diffMoney > 0 ? '+' : '';
+            const moneyColor = diffMoney > 0 ? 'text-emerald-400' : (diffMoney < 0 ? 'text-rose-400' : 'text-slate-400');
+
+            const card = document.getElementById(`player-card-${idx}`);
+            const badge = document.getElementById(`bankrupt-badge-${idx}`);
+            const profitEl = document.getElementById(`player-round-profit-${idx}`);
+            const btnBankrupt = document.getElementById(`btn-bankrupt-${idx}`);
+
+            if (card) {
+                card.className = `rounded-2xl p-4 border transition-all duration-200 flex items-center justify-between gap-2.5 shadow-sm ${
+                    isBankrupt
+                        ? 'bg-rose-950/25 border-rose-500/40'
+                        : 'bg-[#1e293b] border-slate-700/70'
+                }`;
+            }
+            if (badge) {
+                badge.classList.toggle('hidden', !isBankrupt);
+            }
+            if (profitEl) {
+                profitEl.className = `text-xs font-bold mt-1 ${moneyColor}`;
+                profitEl.textContent = `이번 판: ${moneySign}${diffMoney.toLocaleString()}원 (${diffChips >= 0 ? '+' : ''}${diffChips}칩)`;
+            }
+            if (btnBankrupt) {
+                btnBankrupt.textContent = isBankrupt ? '복구' : '파산';
+                btnBankrupt.className = `h-11 px-2.5 rounded-xl text-xs font-extrabold border transition active:scale-95 ${
+                    isBankrupt
+                        ? 'bg-rose-500 text-white border-rose-400 shadow-md shadow-rose-500/25'
+                        : 'bg-slate-800/90 hover:bg-rose-950/60 text-rose-400 border-slate-700 hover:border-rose-500/40'
+                }`;
+            }
+        }
+
+        /**
+         * 실시간 칩 합계 검증 UI 업데이트
+         */
+        function updateChapterValidationUI() {
+            const targetTotal = state.startChips * state.playerCount;
+            const currentSum = state.currentInputs.reduce((acc, val) => acc + (parseInt(val, 10) || 0), 0);
+            const diff = currentSum - targetTotal;
+
+            document.getElementById('current-chips-sum').textContent = currentSum.toLocaleString();
+
+            const box = document.getElementById('chip-validation-box');
+            const badge = document.getElementById('validation-status-badge');
+            const diffText = document.getElementById('validation-diff-text');
+
+            if (diff === 0) {
+                box.className = 'rounded-2xl p-4 border transition-colors duration-200 bg-emerald-500/10 border-emerald-500/40';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400';
+                badge.textContent = '일치 (정상)';
+                diffText.className = 'text-xs font-semibold text-emerald-400';
+                diffText.textContent = '칩 합계 정확함';
+            } else if (diff > 0) {
+                box.className = 'rounded-2xl p-4 border transition-colors duration-200 bg-amber-500/10 border-amber-500/40';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-400';
+                badge.textContent = '칩 초과';
+                diffText.className = 'text-xs font-bold text-amber-400';
+                diffText.textContent = `+${diff}칩 더 많습니다`;
+            } else {
+                box.className = 'rounded-2xl p-4 border transition-colors duration-200 bg-rose-500/10 border-rose-500/40';
+                badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-400';
+                badge.textContent = '배분 필요';
+                diffText.className = 'text-xs font-bold text-rose-400';
+                diffText.textContent = `${Math.abs(diff)}칩 남음 (추가 배분 가능)`;
+            }
+
+            return diff;
+        }
+
+        /**
+         * 기록된 이전 챕터 수정/삭제 관리 목록 렌더링
+         */
+        function renderChapterHistoryManager() {
+            const wrapper = document.getElementById('chapter-history-manager');
+            const listEl = document.getElementById('chapter-manage-list');
+
+            if (state.chapters.length === 0) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            state.chapters.forEach((roundChips, cIdx) => {
+                const summaryText = state.players
+                    .map((p, pIdx) => `${p.name}:${roundChips[pIdx]}칩`)
+                    .join(' · ');
+
+                const item = document.createElement('div');
+                item.className = 'bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800 flex items-center justify-between gap-2';
+                item.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <span class="text-xs font-bold text-blue-400">Chapter ${cIdx + 1}</span>
+                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(summaryText)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="editPastChapter(${cIdx})"
+                            class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold transition">
+                            수정
+                        </button>
+                        <button type="button" onclick="deletePastChapter(${cIdx})"
+                            class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 text-rose-400 text-[11px] font-bold transition">
+                            삭제
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+
+        function editPastChapter(chapterIdx) {
+            openModal(
+                `Chapter ${chapterIdx + 1} 수정`,
+                `해당 챕터의 칩 기록을 불러와 다시 수정하시겠습니까? (현재 입력 중인 값은 대체됩니다)`,
+                '불러오기',
+                () => {
+                    const targetChips = state.chapters[chapterIdx];
+                    state.chapters.splice(chapterIdx, 1);
+                    state.currentInputs = [...targetChips];
+                    renderChapterView();
+                    showToast(`Chapter ${chapterIdx + 1} 데이터를 불러왔습니다.`);
+                }
+            );
+        }
+
+        function deletePastChapter(chapterIdx) {
+            openModal(
+                `Chapter ${chapterIdx + 1} 삭제`,
+                `Chapter ${chapterIdx + 1}의 누적 기록을 삭제할까요?`,
+                '삭제',
+                () => {
+                    state.chapters.splice(chapterIdx, 1);
+                    renderChapterView();
+                    showToast(`Chapter ${chapterIdx + 1} 기록이 삭제되었습니다.`);
+                }
+            );
+        }
+
+        /**
+         * 이전 챕터까지 누적 현황 미니 카드 렌더링
+         */
+        function renderMiniCumulativeSummary() {
+            const countEl = document.getElementById('completed-chapters-count');
+            const listEl = document.getElementById('mini-cumulative-list');
+            const completedCount = state.chapters.length;
+
+            countEl.textContent = `완료된 챕터: ${completedCount}판`;
+            listEl.innerHTML = '';
+
+            const totals = calculateCumulativeBalances();
+
+            state.players.forEach((player, idx) => {
+                const money = totals[idx];
+                const sign = money > 0 ? '+' : '';
+                const colorClass = money > 0 ? 'text-emerald-400' : (money < 0 ? 'text-rose-400' : 'text-slate-400');
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900/70 px-3 py-2 rounded-xl border border-slate-800 flex items-center justify-between gap-2';
+                card.innerHTML = `
+                    <span class="text-xs font-semibold text-slate-300 truncate">${escapeHtml(player.name)}</span>
+                    <span class="text-xs font-extrabold ${colorClass} shrink-0">${sign}${money.toLocaleString()}원</span>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        /**
+         * 완료된 챕터들의 플레이어별 누적 손익 계산
+         */
+        function calculateCumulativeBalances() {
+            const balances = Array(state.playerCount).fill(0);
+            state.chapters.forEach(roundChips => {
+                roundChips.forEach((chips, pIdx) => {
+                    balances[pIdx] += (chips - state.startChips) * state.chipValue;
+                });
+            });
+            return balances;
+        }
+
+        /**
+         * 다음 챕터로 넘어가기 (현재 챕터 저장 후 누적)
+         */
+        function handleNextChapter() {
+            const diff = updateChapterValidationUI();
+            if (diff !== 0) {
+                const msg = diff > 0
+                    ? `목표 총 칩(${state.startChips * state.playerCount}칩)보다 ${diff}칩이 더 많습니다. 그래도 누적하고 다음 챕터로 넘어갈까요?`
+                    : `목표 총 칩(${state.startChips * state.playerCount}칩)보다 ${Math.abs(diff)}칩이 부족합니다. 그래도 누적하고 다음 챕터로 넘어갈까요?`;
+
+                openModal('칩 합계 불일치 안내', msg, '무시하고 진행', () => {
+                    commitCurrentChapterAndNext();
+                });
+                return;
+            }
+            commitCurrentChapterAndNext();
+        }
+
+        function commitCurrentChapterAndNext() {
+            state.chapters.push([...state.currentInputs]);
+            const savedNum = state.chapters.length;
+            initCurrentChapterInputs();
+            showToast(`Chapter ${savedNum} 기록이 누적되었습니다!`);
+        }
+
+        /**
+         * 최종 정산하기 버튼 클릭 처리
+         */
+        function handleFinalSettlement() {
+            const diff = updateChapterValidationUI();
+            if (diff !== 0) {
+                const msg = diff > 0
+                    ? `현재 챕터의 칩 합계가 ${diff}칩 초과되었습니다. 그대로 최종 정산할까요?`
+                    : `현재 챕터의 칩 합계가 ${Math.abs(diff)}칩 부족합니다. 그대로 최종 정산할까요?`;
+
+                openModal('칩 합계 불일치 안내', msg, '정산 강행', () => {
+                    state.chapters.push([...state.currentInputs]);
+                    renderSettlementView();
+                    switchView('settlement');
+                });
+                return;
+            }
+
+            state.chapters.push([...state.currentInputs]);
+            renderSettlementView();
+            switchView('settlement');
+        }
+
+        /**
+         * 3. 최종 정산 화면 렌더링 및 최소 이체 매칭 알고리즘
+         */
+        function renderSettlementView() {
+            const totalChapters = state.chapters.length;
+            const totalVolume = state.startMoney * state.playerCount * totalChapters;
+            const balances = calculateCumulativeBalances();
+
+            document.getElementById('header-subtitle').textContent = `정산 완료 · 총 ${totalChapters}챕터`;
+            document.getElementById('settle-summary-meta').textContent = `총 ${totalChapters}챕터 · 1칩 ${state.chipValue.toLocaleString()}원`;
+            document.getElementById('settle-total-chapters').textContent = `${totalChapters} 챕터`;
+            document.getElementById('settle-total-volume').textContent = `${totalVolume.toLocaleString()}원`;
+
+            // 순위별 성적표 데이터 구성
+            const results = state.players.map((p, idx) => {
+                const totalChips = state.chapters.reduce((sum, round) => sum + round[idx], 0);
+                return {
+                    id: idx,
+                    name: p.name,
+                    totalChips,
+                    netMoney: balances[idx]
+                };
+            }).sort((a, b) => b.netMoney - a.netMoney);
+
+            // 성적표 렌더링
+            const rankingList = document.getElementById('settlement-ranking-list');
+            rankingList.innerHTML = '';
+
+            results.forEach((res, rankIdx) => {
+                const sign = res.netMoney > 0 ? '+' : '';
+                const moneyColor = res.netMoney > 0 ? 'text-emerald-400' : (res.netMoney < 0 ? 'text-rose-400' : 'text-slate-400');
+                const badgeBg = rankIdx === 0 && res.netMoney > 0
+                    ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+                    : 'bg-slate-800 text-slate-400 border-slate-700';
+
+                const row = document.createElement('div');
+                row.className = 'bg-slate-900/70 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between';
+                row.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-7 h-7 rounded-lg border text-xs font-extrabold flex items-center justify-center shrink-0 ${badgeBg}">
+                            ${rankIdx + 1}위
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-white truncate">${escapeHtml(res.name)}</p>
+                            <p class="text-[11px] text-slate-400">누적 획득 ${res.totalChips.toLocaleString()}칩</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-base font-extrabold ${moneyColor}">${sign}${res.netMoney.toLocaleString()}원</p>
+                    </div>
+                `;
+                rankingList.appendChild(row);
+            });
+
+            // 그리디 최소 이체 송금 매칭 계산
+            const transactions = calculateOptimalTransfers(results);
+            const transfersContainer = document.getElementById('settlement-transfers-list');
+            document.getElementById('transfer-count-badge').textContent = `총 ${transactions.length}건`;
+            transfersContainer.innerHTML = '';
+
+            if (transactions.length === 0) {
+                transfersContainer.innerHTML = `
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 text-center text-xs text-slate-400">
+                        주고받을 금액이 없습니다 (모두 본전).
+                    </div>
+                `;
+            } else {
+                transactions.forEach(tx => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-900/90 p-3.5 rounded-xl border border-slate-700/80 flex items-center justify-between gap-2';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2 min-w-0 flex-1">
+                            <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-bold truncate max-w-[95px]">
+                                ${escapeHtml(tx.from)}
+                            </span>
+                            <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                            </svg>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold truncate max-w-[95px]">
+                                ${escapeHtml(tx.to)}
+                            </span>
+                        </div>
+                        <span class="text-sm font-extrabold text-white shrink-0">
+                            ${tx.amount.toLocaleString()}원
+                        </span>
+                    `;
+                    transfersContainer.appendChild(card);
+                });
+            }
+
+            // 챕터별 상세 히스토리 렌더링
+            renderSettlementHistory(results);
+        }
+
+        /**
+         * 최소 송금 횟수 매칭 알고리즘 (Greedy)
+         */
+        function calculateOptimalTransfers(results) {
+            const winners = [];
+            const losers = [];
+
+            results.forEach(r => {
+                if (r.netMoney > 0) winners.push({ name: r.name, amount: r.netMoney });
+                if (r.netMoney < 0) losers.push({ name: r.name, amount: Math.abs(r.netMoney) });
+            });
+
+            winners.sort((a, b) => b.amount - a.amount);
+            losers.sort((a, b) => b.amount - a.amount);
+
+            const transfers = [];
+            let wIdx = 0;
+            let lIdx = 0;
+
+            while (wIdx < winners.length && lIdx < losers.length) {
+                const winner = winners[wIdx];
+                const loser = losers[lIdx];
+                const amount = Math.min(winner.amount, loser.amount);
+
+                if (amount > 0) {
+                    transfers.push({
+                        from: loser.name,
+                        to: winner.name,
+                        amount
+                    });
+                }
+
+                winner.amount -= amount;
+                loser.amount -= amount;
+
+                if (winner.amount === 0) wIdx++;
+                if (loser.amount === 0) lIdx++;
+            }
+
+            return transfers;
+        }
+
+        function renderSettlementHistory() {
+            const container = document.getElementById('settlement-history-container');
+            container.innerHTML = '';
+
+            state.chapters.forEach((roundChips, cIdx) => {
+                const row = document.createElement('div');
+                row.className = 'bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80 space-y-1';
+
+                const header = `<div class="font-bold text-blue-400">Chapter ${cIdx + 1}</div>`;
+                const details = state.players.map((p, pIdx) => {
+                    const diffMoney = (roundChips[pIdx] - state.startChips) * state.chipValue;
+                    const sign = diffMoney > 0 ? '+' : '';
+                    return `<span class="inline-block mr-2.5 text-slate-300">${escapeHtml(p.name)}: <b>${roundChips[pIdx]}칩</b> (${sign}${diffMoney.toLocaleString()}원)</span>`;
+                }).join('');
+
+                row.innerHTML = `${header}<div class="leading-relaxed">${details}</div>`;
+                container.appendChild(row);
+            });
+        }
+
+        function toggleHistoryAccordion() {
+            const container = document.getElementById('settlement-history-container');
+            const chevron = document.getElementById('history-chevron');
+            const isHidden = container.classList.contains('hidden');
+
+            container.classList.toggle('hidden', !isHidden);
+            chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+
+        /**
+         * 정산 화면에서 이어서 다음 챕터 추가
+         */
+        function continueNextChapterFromSettlement() {
+            initCurrentChapterInputs();
+            switchView('chapter');
+            showToast(`Chapter ${state.chapters.length + 1} 입력 화면으로 이동했습니다.`);
+        }
+
+        /**
+         * 카카오톡 공유용 정산 내역 텍스트 클립보드 복사
+         */
+        function copySettlementToClipboard() {
+            const totalChapters = state.chapters.length;
+            const balances = calculateCumulativeBalances();
+            const results = state.players.map((p, idx) => ({
+                name: p.name,
+                netMoney: balances[idx]
+            })).sort((a, b) => b.netMoney - a.netMoney);
+
+            const transactions = calculateOptimalTransfers(results);
+
+            let text = `[🎲 스마트 칩 정산 결과]\n`;
+            text += `• 진행: 총 ${totalChapters}챕터 (1칩 = ${state.chipValue.toLocaleString()}원)\n\n`;
+            text += `📊 최종 누적 손익\n`;
+            results.forEach(r => {
+                const sign = r.netMoney > 0 ? '+' : '';
+                text += `- ${r.name}: ${sign}${r.netMoney.toLocaleString()}원\n`;
+            });
+
+            text += `\n💸 송금 안내 (최소 이체)\n`;
+            if (transactions.length === 0) {
+                text += `- 주고받을 금액이 없습니다.\n`;
+            } else {
+                transactions.forEach(tx => {
+                    text += `- ${tx.from} → ${tx.to} : ${tx.amount.toLocaleString()}원\n`;
+                });
+            }
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.opacity = '0';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('정산 내역이 복사되었습니다! 카카오톡에 붙여넣으세요.');
+            } catch (e) {
+                showToast('복사에 실패했습니다.');
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        /**
+         * 화면 뷰 전환 및 전체 초기화
+         */
+        function switchView(viewName) {
+            const views = ['setup', 'chapter', 'settlement'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                document.getElementById(`footer-${v}`).classList.toggle('hidden', v !== viewName);
+            });
+
+            if (viewName === 'setup') {
+                document.getElementById('header-subtitle').textContent = '초기 게임 규칙 설정';
+                document.getElementById('btn-reset-top').classList.add('hidden');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function confirmResetApp() {
+            openModal(
+                '게임 초기화',
+                '현재까지 기록된 모든 챕터와 설정을 초기화하고 처음 화면으로 돌아갈까요?',
+                '초기화',
+                () => {
+                    state.chapters = [];
+                    state.currentInputs = [];
+                    switchView('setup');
+                    showToast('초기화되었습니다.');
+                }
+            );
+        }
+
+        /**
+         * 커스텀 모달 유틸리티
+         */
+        function openModal(title, desc, confirmText, onConfirmCallback) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            const confirmBtn = document.getElementById('modal-btn-confirm');
+            confirmBtn.textContent = confirmText;
+
+            confirmBtn.onclick = () => {
+                closeModal();
+                if (onConfirmCallback) onConfirmCallback();
+            };
+
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        /**
+         * 토스트 알림 유틸리티
+         */
+        let toastTimeout = null;
+        function showToast(message) {
+            const toastEl = document.getElementById('toast-message');
+            const textEl = document.getElementById('toast-text');
+            textEl.textContent = message;
+
+            toastEl.classList.remove('opacity-0');
+            toastEl.classList.add('opacity-100');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.remove('opacity-100');
+                toastEl.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        /**
+         * XSS 방지용 HTML 이스케이프
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
